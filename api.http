@@ -1,0 +1,104 @@
+# Jalankan dari atas ke bawah di IntelliJ HTTP Client.
+# Username, password, dan transaksi berikut hanya untuk latihan lokal.
+@base = http://127.0.0.1:8080/api
+
+### 1. Daftar. Abaikan 409 jika sudah pernah menjalankan contoh ini.
+POST {{base}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "belajar_andi",
+  "password": "LatihanLokal123"
+}
+
+### 2. Login dan simpan token serta ID user
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "belajar_andi",
+  "password": "LatihanLokal123"
+}
+
+> {%
+    client.assert(response.status === 200, "Login gagal");
+    client.global.set("accessToken", response.body.accessToken);
+    client.global.set("userId", response.body.user.id);
+    client.global.set("reference", "INV-" + Date.now());
+%}
+
+### 3. Periksa siapa yang sedang login
+GET {{base}}/auth/me
+Authorization: Bearer {{accessToken}}
+
+### 4. Detail akun sendiri
+GET {{base}}/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+
+### 5. Update profil. Tanpa field password, password tetap sama.
+PUT {{base}}/users/{{userId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "username": "belajar_andi"
+}
+
+### 6. Buat transaksi. User dan status PENDING otomatis diisi.
+POST {{base}}/transactions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reference": "{{reference}}",
+  "amount": 12500.25
+}
+
+> {%
+    client.assert(response.status === 201, "Pembuatan transaksi gagal");
+    client.global.set("transactionId", response.body.id);
+%}
+
+### 7. Daftar transaksi
+GET {{base}}/transactions?page=0&size=10&status=PENDING
+Authorization: Bearer {{accessToken}}
+
+### 8. Baca transaksi dengan reference
+GET {{base}}/transactions/{{reference}}
+Authorization: Bearer {{accessToken}}
+
+### 9. Ubah transaksi dengan UUID
+PUT {{base}}/transactions/{{transactionId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "amount": 15000,
+  "status": "SUCCESS"
+}
+
+### 10. Coba validasi nominal. Harus mendapat 400.
+POST {{base}}/transactions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "reference": "INVALID",
+  "amount": -10
+}
+
+### 11. Daftar user. User biasa mendapat 403, admin mendapat 200.
+GET {{base}}/users?page=0&size=10
+Authorization: Bearer {{accessToken}}
+
+### 12. Hapus hanya transaksi latihan yang dibuat di langkah 6
+DELETE {{base}}/transactions/{{transactionId}}
+Authorization: Bearer {{accessToken}}
+
+### 13. Logout
+POST {{base}}/auth/logout
+Authorization: Bearer {{accessToken}}
+
+### 14. Token lama sekarang ditolak dengan 401
+GET {{base}}/auth/me
+Authorization: Bearer {{accessToken}}
