@@ -1,9 +1,6 @@
 package com.example.transactionmanagement.service;
 
-import com.example.transactionmanagement.dto.CreateUserRequest;
-import com.example.transactionmanagement.dto.PaginationResponse;
-import com.example.transactionmanagement.dto.UpdateUserRequest;
-import com.example.transactionmanagement.dto.UserResponse;
+import com.example.transactionmanagement.dto.*;
 import org.springframework.data.domain.Pageable;
 
 import java.util.UUID;
@@ -17,6 +14,11 @@ public interface UserServiceInterface {
     UserResponse createUser(CreateUserRequest request);
 
     UserResponse updateUser(UUID id, UpdateUserRequest request);
+
+    UserResponse updateRole(
+            UUID id,
+            UpdateUserRoleRequest request
+    );
 
     void deleteUser(UUID id);
 }

@@ -40,10 +40,12 @@ public class UserEntity {
     private Instant tokenExpiresAt;
 
     @Version
+    @SuppressWarnings("unused") // Hibernate increments this field during optimistic locking.
     private long version;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
+    @SuppressWarnings("unused") // Hibernate populates this field on insert.
     private LocalDateTime createdAt;
 
     public UserEntity(String username, String passwordHash) {
@@ -68,5 +70,14 @@ public class UserEntity {
     public void revokeToken() {
         this.tokenHash = null;
         this.tokenExpiresAt = null;
+    }
+
+    public void changeRole(boolean newAdmin) {
+        if (this.admin == newAdmin) {
+            return;
+        }
+
+        this.admin = newAdmin;
+        revokeToken();
     }
 }

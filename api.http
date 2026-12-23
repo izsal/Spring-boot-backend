@@ -22,8 +22,9 @@ Content-Type: application/json
 
 > {%
     client.assert(response.status === 200, "Login gagal");
-    client.global.set("accessToken", response.body.accessToken);
-    client.global.set("userId", response.body.user.id);
+    const login = /** @type {{accessToken: string, user: {id: string}}} */ (response.body);
+    client.global.set("accessToken", login.accessToken);
+    client.global.set("userId", login.user.id);
     client.global.set("reference", "INV-" + Date.now());
 %}
 
@@ -102,3 +103,37 @@ Authorization: Bearer {{accessToken}}
 ### 14. Token lama sekarang ditolak dengan 401
 GET {{base}}/auth/me
 Authorization: Bearer {{accessToken}}
+
+### 15a. Khusus admin. Setelah logout, ulangi login nomor 2 sebagai admin sebelum membuat akun target.
+POST {{base}}/users
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "username": "latihan_role_{{$uuid}}",
+  "password": "{{$uuid}}"
+}
+
+> {%
+    client.global.clear("targetId");
+    client.assert(response.status === 201, "Pembuatan akun target gagal. Periksa hak admin.");
+    client.global.set("targetId", response.body.id);
+%}
+
+### 15b. Jadikan akun latihan dari 15a sebagai admin
+PATCH {{base}}/users/{{targetId}}/role
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "admin": true
+}
+
+### 16. Kembalikan akun latihan ke user biasa
+PATCH {{base}}/users/{{targetId}}/role
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "admin": false
+}

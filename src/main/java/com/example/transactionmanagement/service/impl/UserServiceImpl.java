@@ -1,9 +1,6 @@
 package com.example.transactionmanagement.service.impl;
 
-import com.example.transactionmanagement.dto.CreateUserRequest;
-import com.example.transactionmanagement.dto.PaginationResponse;
-import com.example.transactionmanagement.dto.UpdateUserRequest;
-import com.example.transactionmanagement.dto.UserResponse;
+import com.example.transactionmanagement.dto.*;
 import com.example.transactionmanagement.entity.UserEntity;
 import com.example.transactionmanagement.exception.ConflictException;
 import com.example.transactionmanagement.exception.ResourceNotFoundException;
@@ -63,10 +60,15 @@ public class UserServiceImpl implements UserServiceInterface {
     @Override
     @Transactional
     public void deleteUser(UUID id) {
-        var user = findById(id);
+
+        var user = findForDemotionOrDeletion(id);
+
         if (transactionRepository.existsByUserId(id)) {
-            throw new ConflictException("User masih memiliki transaksi");
+            throw new ConflictException(
+                    "User masih memiliki transaksi"
+            );
         }
+
         userRepository.delete(user);
     }
 
@@ -79,5 +81,38 @@ public class UserServiceImpl implements UserServiceInterface {
         if (userRepository.existsByUsername(username)) {
             throw new ConflictException("Username sudah digunakan");
         }
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateRole(
+            UUID id,
+            UpdateUserRoleRequest request
+    ) {
+        boolean newAdmin = request.admin();
+
+        var user = newAdmin
+                ? findById(id)
+                : findForDemotionOrDeletion(id);
+
+        user.changeRole(newAdmin);
+
+        return UserResponse.from(user);
+    }
+
+    private UserEntity findForDemotionOrDeletion(UUID id) {
+
+        var admins = userRepository
+                .findAllByAdminTrueOrderByIdAsc();
+
+        var user = findById(id);
+
+        if (user.isAdmin() && admins.size() <= 1) {
+            throw new ConflictException(
+                    "Harus ada minimal satu admin"
+            );
+        }
+
+        return user;
     }
 }

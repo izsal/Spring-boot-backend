@@ -1,9 +1,6 @@
 package com.example.transactionmanagement.controller;
 
-import com.example.transactionmanagement.dto.CreateUserRequest;
-import com.example.transactionmanagement.dto.PaginationResponse;
-import com.example.transactionmanagement.dto.UpdateUserRequest;
-import com.example.transactionmanagement.dto.UserResponse;
+import com.example.transactionmanagement.dto.*;
 import com.example.transactionmanagement.security.CurrentUser;
 import com.example.transactionmanagement.service.UserServiceInterface;
 import jakarta.validation.Valid;
@@ -61,5 +58,14 @@ public class UserController {
     public void deleteUser(@AuthenticationPrincipal CurrentUser currentUser, @PathVariable UUID id) {
         currentUser.requireAccessTo(id);
         userService.deleteUser(id);
+    }
+
+    @PatchMapping("/{id}/role")
+    public UserResponse updateRole(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateUserRoleRequest request
+            )
+    {
+        return userService.updateRole(id, request);
     }
 }
